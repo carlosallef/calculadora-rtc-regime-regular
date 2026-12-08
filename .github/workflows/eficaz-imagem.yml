@@ -32,7 +32,7 @@ jobs:
       - name: Ler a versão fixada
         run: |
           set -a; . eficaz/VERSAO; set +a
-          for v in IMAGEM VERSAO TAG COMMIT; do echo "$v=${!v}" >> "$GITHUB_ENV"; done
+          for v in IMAGEM VERSAO TAG COMMIT VERSAO_DB; do echo "$v=${!v}" >> "$GITHUB_ENV"; done
 
       - name: Checkout do código da Receita na tag fixada
         uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
           ref: refs/tags/${{ env.TAG }}
           path: src
 
-      - name: Conferir que a tag aponta para o commit da Portaria
+      - name: Conferir que a tag aponta para o commit fixado
         run: |
           got="$(git -C src rev-parse HEAD)"
           echo "tag $TAG -> $got (esperado $COMMIT)"
@@ -80,19 +80,7 @@ jobs:
 
       - name: Teste de boot (smoke)
         if: steps.existe.outputs.publicar == 'true'
-        run: |
-          docker run -d --name rtc --memory 1g "$IMAGEM:$VERSAO"
-          for i in $(seq 1 60); do
-            s="$(docker inspect -f '{{.State.Health.Status}}' rtc)"; [ "$s" = healthy ] && break
-            [ "$(docker inspect -f '{{.State.Running}}' rtc)" = true ] || break; sleep 5
-          done
-          docker logs rtc 2>&1 | tail -40
-          test "$(docker inspect -f '{{.State.Health.Status}}' rtc)" = healthy
-          docker exec rtc curl -fsS http://localhost:9101/health
-          echo; docker exec rtc curl -fsS http://localhost:8080/api/calculadora/dados-abertos/versao | tee /tmp/versao.json
-          echo; test -s /tmp/versao.json
-          test "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGEM:$VERSAO")" = "$COMMIT"
-          docker stats --no-stream rtc
+        run: bash eficaz/smoke.sh "$IMAGEM:$VERSAO"
 
       - name: Publicar
         if: steps.existe.outputs.publicar == 'true'

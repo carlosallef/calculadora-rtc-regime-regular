@@ -2,7 +2,7 @@
 # Imagem da Calculadora RTC — regime regular (Receita Federal, MIT), construída pela Eficaz.
 # Contexto do build = checkout da tag rtc-<versão> (código da Receita intacto).
 
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /src
 COPY . .
 # 1) Flyway gera o SQLite somente leitura (caminho relativo ./calculadora/db).
@@ -14,7 +14,7 @@ RUN chmod +x mvnw \
  && test -s calculadora/db/calculadora-pro.db \
  && test -s target/api-regime-geral.jar
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 ARG REVISION=desconhecido
 ARG VERSION=desconhecida
 LABEL org.opencontainers.image.title="rtc-regular" \
@@ -39,4 +39,6 @@ EXPOSE 8080 9101
 HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
   CMD curl -fsS http://localhost:9101/health || exit 1
 # O jar roda de /app, que contém ./calculadora/db.
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Dspring.profiles.active=offline -jar app.jar"]
+# -XX:-UseBASE64Intrinsics: mitigação da 1.7.1 da Receita (aviso do OpenJDK de 17/11/2026). Fica AQUI,
+# e não no JAVA_OPTS, porque o compose da VPS redefine o JAVA_OPTS e a apagaria.
+ENTRYPOINT ["sh", "-c", "exec java -XX:-UseBASE64Intrinsics $JAVA_OPTS -Dspring.profiles.active=offline -jar app.jar"]

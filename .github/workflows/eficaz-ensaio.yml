@@ -1,0 +1,50 @@
+# Eficaz (EFI-782): constrói a versão de eficaz/VERSAO SEM publicar e compara com a que está em produção.
+# Sem `packages: write` e sem login no GHCR: este workflow não consegue publicar imagem.
+name: Ensaio Eficaz (sem publicar)
+
+on:
+  push:
+    branches: ['ensaio/**']
+
+permissions:
+  contents: read
+
+jobs:
+  ensaio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTERIOR: ghcr.io/carlosallef/rtc-regular:1.6.1@sha256:34c4bfb782d9d05538f46e569255963722155e9e759b0e08eb34ce41ee090b0e
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ler a versão fixada
+        run: |
+          set -a; . eficaz/VERSAO; set +a
+          for v in VERSAO COMMIT VERSAO_DB OFICIAL; do echo "$v=${!v}" >> "$GITHUB_ENV"; done
+      - name: Checkout do repositório da Receita no commit fixado
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.OFICIAL }}
+          ref: ${{ env.COMMIT }}
+          path: src
+      - name: Construir (só local)
+        run: |
+          test "$(git -C src rev-parse HEAD)" = "$COMMIT"
+          docker build -f eficaz/Dockerfile --build-arg REVISION="$COMMIT" --build-arg VERSION="$VERSAO" -t ensaio:nova src
+      - name: Teste de boot (smoke)
+        run: bash eficaz/smoke.sh ensaio:nova
+      - name: Comparar com a versão em produção
+        run: |
+          docker run -d --name rtc-ant --memory 1g -p 127.0.0.1:18081:8080 "$ANTERIOR"
+          for i in $(seq 1 120); do docker exec rtc-ant curl -fsS http://localhost:9101/health >/dev/null 2>&1 && break; sleep 2; done
+          docker cp rtc:/app/calculadora/db/calculadora-pro.db nova.db
+          docker cp rtc-ant:/app/calculadora/db/calculadora-pro.db ant.db
+          python3 eficaz/comparar.py http://127.0.0.1:18081/api/calculadora ant.db http://127.0.0.1:18080/api/calculadora nova.db
+      - name: Memória depois da carga
+        if: always()
+        run: |
+          docker stats --no-stream rtc rtc-ant || true
+          for c in rtc rtc-ant; do
+            p="$(docker inspect -f '{{.Id}}' $c)"; echo "$c pico:"; sudo cat "/sys/fs/cgroup/system.slice/docker-$p.scope/memory.peak" || true
+            docker inspect -f '{{.State.OOMKilled}} {{.RestartCount}}' $c
+          done

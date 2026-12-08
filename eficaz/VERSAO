@@ -1,8 +1,11 @@
-# Versão da Receita que a imagem da Eficaz constrói (EFI-741).
+# Versão da Receita que a imagem da Eficaz constrói (EFI-741; 1.7.3 no EFI-782).
 # Trocar de versão é um card: conferir o commit contra a Portaria/ato que a publicou,
 # criar a tag rtc-<versão> NESSE commit e só então editar estas linhas.
-# Ato: Portaria Cotec nº 342/2026 (DOU 13/11/2026), art. 2º, §1º.
+# Ato: a Portaria Cotec nº 342/2026 autoriza este repositório, mas só registra o hash da 1.6.1.
+# Nenhum ato com o hash da 1.7.3 foi localizado até 08/12/2026. O commit é o da tag oficial 1.7.3.
 IMAGEM=ghcr.io/carlosallef/rtc-regular
-VERSAO=1.6.1
-TAG=rtc-1.6.1
-COMMIT=150cccbe414d4a5edea703e4f7a424af5aa222c7
+VERSAO=1.7.3
+TAG=rtc-1.7.3
+COMMIT=354241487cc78173aa4836084b4a29c4da29d353
+VERSAO_DB=V0074
+OFICIAL=ReceitaFederal/calculadora-rtc-regime-regular
