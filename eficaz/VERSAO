@@ -3,6 +3,7 @@
 # criar a tag rtc-<versão> NESSE commit e só então editar estas linhas.
 # Ato: a Portaria Cotec nº 342/2026 autoriza este repositório, mas só registra o hash da 1.6.1.
 # Nenhum ato com o hash da 1.7.3 foi localizado até 08/12/2026. O commit é o da tag oficial 1.7.3.
+# Publicação sem ato autorizada pelo Carlos em 08/12/2026.
 IMAGEM=ghcr.io/carlosallef/rtc-regular
 VERSAO=1.7.3
 TAG=rtc-1.7.3
