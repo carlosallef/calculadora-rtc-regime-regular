@@ -3,6 +3,8 @@
 # Contexto do build = checkout da tag rtc-<versão> (código da Receita intacto).
 
 FROM eclipse-temurin:25-jdk AS build
+# O mvnw baixa o Maven com curl, que a imagem 25-jdk não traz.
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY . .
 # 1) Flyway gera o SQLite somente leitura (caminho relativo ./calculadora/db).
